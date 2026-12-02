@@ -90,7 +90,7 @@ button{font:inherit;color:inherit}
 /* смена языка: надписи на конверте растворяются, меняются и проявляются */
 .intro [data-t]{transition:opacity .22s ease}
 .intro.swap [data-t]{opacity:0}
-.back{transform:rotateY(180deg);box-shadow:0 0 0 1px var(--line),0 2px 8px rgba(30,40,55,.12)}
+.back{transform:rotateY(180deg);visibility:hidden;box-shadow:0 0 0 1px var(--line),0 2px 8px rgba(30,40,55,.12)}
 .b-in{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,#bfe0f5 0%,#cddbe0 50%,#cdd8c2 100%);box-shadow:inset 0 6px 14px rgba(30,40,70,.2)}
 .mini{position:absolute;left:5%;right:5%;top:7%;height:86%;z-index:3;border-radius:2px;background:var(--sheet);box-shadow:0 1px 5px rgba(30,40,55,.3)}
 .mini-deco{position:absolute;left:13%;right:13%;top:16%;height:44%;background:repeating-linear-gradient(180deg,rgba(23,25,28,.16) 0 1px,transparent 1px 20%)}
@@ -559,7 +559,7 @@ function fit(el,p,gut){const sw=p.stage.clientWidth,avail=sw-2*(gut||Math.max(26
 function auras(p,stops){['i','d','s'].forEach(k=>{const el=$('.au.'+k,p.el);let prev=[0,0,0,1];p.tl.add(el,stops.map(s=>{const v=s[1][k]||[0,prev[1],prev[2],prev[3]];prev=v;return[s[0],{o:v[0],x:v[1],y:v[2],s:v[3]===undefined?1:v[3]}];}),true);});}
 
 /* ---------- состояние ---------- */
-const intro=$('#intro'),envWrap=$('#envWrap'),env=$('#env'),back=$('#back'),flap=$('#flap'),flapSh=$('#flapSh'),seal=$('#seal'),mini=$('#mini'),miniDeco=$('#miniDeco'),pocket=$('#pocket'),bIn=$('#bIn'),envShadow=$('#envShadow'),corner=$('#corner');
+const intro=$('#intro'),envWrap=$('#envWrap'),env=$('#env'),front=$('.face.front'),back=$('#back'),flap=$('#flap'),flapSh=$('#flapSh'),seal=$('#seal'),mini=$('#mini'),miniDeco=$('#miniDeco'),pocket=$('#pocket'),bIn=$('#bIn'),envShadow=$('#envShadow'),corner=$('#corner');
 const pagesEl=$('#pages'),curl=$('#curl'),cx=curl.getContext('2d');
 const LEN=[20.1,12.25,10.3];
 const pages=$$('.page').map((el,i)=>({i,el,scroller:$('.scroller',el),track:$('.track',el),stage:$('.stage',el),pct:$('[data-pct]',el),tl:new Timeline(),len:LEN[i],t:0,target:0,U:8,UW:4,mx:26,ppb:480,sh:800,dirty:true,hooks:[],flags:{},lastPct:''}));
@@ -696,8 +696,10 @@ function setup1(p){
   p.hooks.push(()=>{br.style.fontSize='';br.style.letterSpacing='.12em';fit(br,p);bfs=parseFloat(getComputedStyle(br).fontSize)||40;});
   T.fn((t,p)=>{
     const a=E.soft(prog(t,1.55,2.05)),z=prog(t,2.05,3.1),r=E.io(prog(t,3.1,3.55)),out=E.soft(prog(t,4.45,4.9));
-    const bl=bfs*lerp(lerp(.5,.19,z),0,r);
-    br.style.filter=bl>.25?'blur('+bl.toFixed(2)+'px)':'none';
+    const bl=bfs*lerp(lerp(.5,.19,z),0,r),sh=(bl*1.9).toFixed(1),sa=clamp(bl/1.2,0,1);
+    /* расфокус имени — тенью букв, а не фильтром: фильтр Safari обрезает по рамке блока, и вместо мягкого пятна выходила серая полоса */
+    br.style.color='rgba(23,25,28,'+clamp(1-bl/2,0,1).toFixed(3)+')';
+    br.style.textShadow=bl>.2?'0 0 '+sh+'px rgba(23,25,28,'+(sa*.95).toFixed(3)+'),0 0 '+sh+'px rgba(23,25,28,'+(sa*.6).toFixed(3)+')':'none';
     br.style.letterSpacing=lerp(.12,0,r).toFixed(3)+'em';
     const o=a*(1-out);
     bw.style.opacity=o.toFixed(3);bw.style.visibility=o<.004?'hidden':'';
@@ -931,7 +933,10 @@ function drawCurl(el,u){
   cx.save();tracePoly(cx,flapP);cx.clip();g=cx.createLinearGradient(Mx,My,Mx-nx*dmax,My-ny*dmax);g.addColorStop(0,'rgba(30,40,55,.2)');g.addColorStop(.1,'rgba(255,255,255,0)');g.addColorStop(.32,'rgba(255,255,255,.3)');g.addColorStop(.62,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(30,40,55,.12)');cx.fillStyle=g;cx.fillRect(0,0,W,H);cx.restore();
   tracePoly(cx,flapP);cx.strokeStyle='rgba(23,25,28,.2)';cx.lineWidth=1;cx.stroke();
 }
-function renderPage(p){p.tl.render(p.t,p);const s=String(Math.round(p.t/p.len*100)).padStart(3,'0')+'%';if(s!==p.lastPct){p.lastPct=s;if(p.pct)p.pct.textContent=s;}}
+/* панели браузера сверху и снизу красятся в цвет страницы: бумага на листах, небо и закат в финале */
+const themeMeta=$('meta[name="theme-color"]');let skinKey='';
+function skin(k){const key=k.toFixed(2);if(key===skinKey)return;skinKey=key;const mix=(a,b)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')',top=mix([244,244,241],[143,163,196]),bot=mix([244,244,241],[255,138,76]);if(themeMeta)themeMeta.setAttribute('content',top);root.style.backgroundColor=bot;document.body.style.backgroundColor=bot;}
+function renderPage(p){p.tl.render(p.t,p);const s=String(Math.round(p.t/p.len*100)).padStart(3,'0')+'%';if(s!==p.lastPct){p.lastPct=s;if(p.pct)p.pct.textContent=s;}if(p===pages[cur]&&state==='reading')skin(p.i===2?E.soft(prog(p.t,9.45,10.05)):0);}
 function resetPage(p){p.el.classList.remove('entered');p.scroller.scrollTop=0;p.t=0;p.target=0;renderPage(p);}
 function enterPage(p){p.el.classList.add('entered');p.dirty=true;try{p.scroller.focus({preventScroll:true});}catch(e){}}
 
@@ -949,7 +954,7 @@ async function flipTo(n){
   if(state!=='reading'||n<0||n>=pages.length||n===cur)return;
   const fwd=n>cur;let u0=0;
   if(peel.on){if(fwd){u0=peel.u;peel.on=false;peel.k=0;corner.hidden=true;}else peelOff();}
-  state='flipping';
+  state='flipping';skin(0);
   const from=pages[cur],to=pages[n],top=fwd?from:to;
   if(fwd)resetPage(to);
   from.el.style.zIndex=fwd?3:1;to.el.style.zIndex=fwd?1:3;
@@ -975,7 +980,8 @@ async function openEnvelope(){
   if(state!=='sealed')return;state='opening';initPages();
   intro.classList.add('opening');
   tween(600,k=>{floatAmp=1-k;},E.soft);
-  await tween(1300,k=>{env.style.transform='rotateY('+(-180*k).toFixed(2)+'deg) scale('+(1+.04*Math.sin(Math.PI*k)).toFixed(3)+')';},E.io);
+  await tween(1300,k=>{env.style.transform='rotateY('+(-180*k).toFixed(2)+'deg) scale('+(1+.04*Math.sin(Math.PI*k)).toFixed(3)+')';const far=k>.5;front.style.visibility=far?'hidden':'visible';back.style.visibility=far?'visible':'hidden';},E.io);
+  front.style.visibility='hidden';back.style.visibility='visible';
   envWrap.style.transform='none';
   await wait(320);
   await tween(700,(k,raw)=>{seal.style.transform='translate(-50%,-50%) translateY('+(E.in(raw)*55).toFixed(1)+'%) scale('+(1+.1*Math.sin(Math.PI*Math.min(1,raw*1.5))).toFixed(3)+')';seal.style.opacity=(1-E.in(clamp((raw-.3)/.7,0,1))).toFixed(3);},E.lin);
@@ -993,7 +999,7 @@ async function openEnvelope(){
     bIn.style.transform=pocket.style.transform='translateY('+d+'px)';flap.style.transform='translateY('+d+'px) perspective(900px) rotateX(180deg)';
     bIn.style.opacity=pocket.style.opacity=flap.style.opacity=o;
   },E.io);
-  pagesEl.classList.add('show');pages[0].el.classList.add('on');resetPage(pages[0]);
+  pagesEl.classList.add('show');pages[0].el.classList.add('on');resetPage(pages[0]);skin(0);
   await tween(600,k=>{pagesEl.style.opacity=k.toFixed(3);},E.soft);
   intro.style.display='none';state='reading';enterPage(pages[0]);
 }
@@ -1029,7 +1035,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setTimeout
 /* латиница догружается отдельными файлами, когда выбран английский: после догрузки всё перемеряется */
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>{clearTimeout(rz);rz=setTimeout(measure,260);});
 
-(function(){const m=/shot=([\w.,-]+)/.exec(location.hash);if(!m)return;document.body.classList.add('shot');const a=m[1].split(',');Promise.race([fontsReady,wait(2600)]).then(()=>setTimeout(()=>{if(a[0]==='back'){floatAmp=0;env.style.transform='rotateY(-180deg)';}else if(a[0]!=='env')window.card.go(+a[0],+a[1]||0);},80));})();
+(function(){const m=/shot=([\w.,-]+)/.exec(location.hash);if(!m)return;document.body.classList.add('shot');const a=m[1].split(',');Promise.race([fontsReady,wait(2600)]).then(()=>setTimeout(()=>{if(a[0]==='back'){floatAmp=0;env.style.transform='rotateY(-180deg)';front.style.visibility='hidden';back.style.visibility='visible';}else if(a[0]!=='env')window.card.go(+a[0],+a[1]||0);},80));})();
 window.card={open:openEnvelope,flip:flipTo,pages,peel,go(i,t){initPages();peelOff();intro.style.display='none';pagesEl.classList.add('show');pagesEl.style.opacity=1;pages.forEach((p,j)=>{p.el.classList.toggle('on',j===i);p.el.classList.toggle('entered',j===i);});cur=i;state='reading';const p=pages[i];p.scroller.scrollTop=(t||0)*p.ppb;p.t=t||0;p.dirty=true;}};
 })();
 </script>
