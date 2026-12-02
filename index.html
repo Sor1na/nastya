@@ -764,9 +764,14 @@ function setup1(p){
   $$('.pl',p.el).forEach(el=>T.add(el,[[12.6,{o:.6}],[12.95,{o:0}]]));
   const TE=19.2,sv=q('#snake'),sG=q('#snakeG'),sL=q('#snakeL'),sp=q('#snakePath'),probe=q('#snakeProbe'),yaC=q('#yaCount'),ring=q('#meRing'),meLab=q('#meLab'),S={max:0};
   const mk=n=>document.createElementNS(SVG,n),HEAD=tr('nameHead'),CH=tr('nameCh'),CNT=CH+' × ',STAND=!!tr('nameUp');
-  p.hooks.push(()=>{
+  /* Сколько места оставить внизу под развёрнутую панель браузера (S.lift). Берём наименьшую высоту панели, какую видели, пока
+     читали лист: в Safari панель при листании сворачивается (ноль) — змейка занимает весь лист, как и задумано; в браузерах, где
+     панель не сворачивается никогда, змейка короче и кнопка «перевернуть» на неё не наезжает. Пока змейка на экране, раскладка не меняется */
+  const liftWant=()=>Math.min(liftNow,liftMin);
+  const layoutSnake=()=>{
+    if(!S.seen)S.lift=liftWant();
     const w=p.stage.clientWidth,h=p.sh,fs=clamp(Math.min(w*.098,h*.085),22,62);
-    const yTop=Math.max(76,h*.13),yBot=h-Math.max(118,h*.16)-(p.liftMax||0);
+    const yTop=Math.max(76,h*.13),yBot=h-Math.max(118,h*.16)-(S.lift||0);
     /* строк — нечётное число (последняя идёт слева направо, к подписи); шаг держится около полутора кеглей — плотно, как в первом варианте */
     let rows=Math.floor((yBot-yTop)/(fs*1.42))+1;if(rows%2===0)rows--;rows=Math.max(3,rows);
     const g=clamp((yBot-yTop)/(rows-1),fs*1.3,fs*1.62),r=g/2,y0=yTop+((yBot-yTop)-(rows-1)*g)/2;
@@ -800,12 +805,15 @@ function setup1(p){
     ring.setAttribute('d',loop(lastPt.x,lastPt.y,rx,ry,-2.3,1.16,.13));wobble(ring,1,5);
     meLab.style.left=(lastPt.x+rx*1.22+7).toFixed(1)+'px';meLab.style.top=(lastPt.y-meLab.offsetHeight/2).toFixed(1)+'px';
     S.L1=xR-xL;S.pan=(rows-1)*g/2;S.shown=0;S.part=null;S.so=-1;S.py=-9999;S.lab='';
-  });
+  };
+  p.hooks.push(layoutSnake);
   softIn(T,q('#nameW'),12.65,13.0);
   T.add(yaC,[[12.9,{o:0}],[13.2,{o:1}]]);
   drawAt(T,ring,TE+.02,TE+.42);
   T.add(meLab,[[TE+.3,{o:0}],[TE+.55,{o:1}]]);
   T.fn((t,p)=>{
+    /* незадолго до появления змейки: если панель браузера с тех пор свернулась — раскладываем заново, пока змейку не видно */
+    if(t<12.9){S.seen=false;if(t>11.8&&S.lift!==liftWant())layoutSnake();}else S.seen=true;
     if(!S.max)return;
     const k=prog(t,13.05,TE),cont=1+Math.pow(k,1.7)*(S.max-1),n=Math.min(S.max,Math.floor(cont)),f=n>=S.max?0:cont-n,want=Math.min(S.max,n+(f>.02?1:0));
     if(want!==S.shown){const a=Math.min(want,S.shown),b=Math.max(want,S.shown);for(let i=a;i<b;i++)S.el[i].style.display=i<want?'':'none';S.shown=want;}
@@ -1056,22 +1064,22 @@ envWrap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preven
 /* ================= размеры и главный цикл ================= */
 /* высота листа берётся наибольшая из виденных: когда на телефоне панели браузера сворачиваются и разворачиваются,
    вёрстка не прыгает, а нижние кнопки и рамка просто приподнимаются над панелью (--lift) */
-let shS=0,liftS=0,lastW=0,lastKey='';
+let shS=0,lastW=0,lastKey='',liftNow=0,liftMin=1e9;
 const vpVis=$('#vpVis'),vpBig=$('#vpBig'),BL=parseFloat(getComputedStyle(root).getPropertyValue('--bleed'))||0,coarse=!!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
 function measure(force){
   W=window.innerWidth;H=window.innerHeight;
   const vh=vpVis.offsetHeight||H,big=Math.min(vpBig.offsetHeight||0,vh+150); /* 100vh на телефоне — высота при свёрнутых панелях */
-  const newW=W!==lastW;if(newW||!coarse||vh<shS-170){shS=0;liftS=0;lastW=W;}
+  const newW=W!==lastW;if(newW||!coarse||vh<shS-170){shS=0;liftMin=1e9;lastW=W;}
   shS=Math.max(shS,vh,big);const sh=shS,lift=Math.max(0,sh-vh);
-  /* liftS — самая высокая панель, какую видели: змейка заранее оставляет под неё место, чтобы кнопка не наезжала на буквы */
-  liftS=Math.max(liftS,lift);const key=W+'x'+sh+'x'+liftS;
+  /* liftNow — на сколько панель браузера сейчас закрывает низ листа; liftMin — наименьшее значение за время чтения */
+  liftNow=lift;if(state==='reading')liftMin=Math.min(liftMin,lift);const key=W+'x'+sh;
   root.style.setProperty('--sh',sh+'px');root.style.setProperty('--lift',lift+'px');
   dpr=Math.min(2,window.devicePixelRatio||1);
   curl.width=Math.round(W*dpr);curl.height=Math.round(H*dpr);cx.setTransform(dpr,0,0,dpr,0,0);
   if(key===lastKey&&force!==true)return; /* изменилась только видимая высота (панели браузера) — раскладку не трогаем */
   lastKey=key;
   /* пока лист читают, его прокрутку не трогаем (иначе на телефоне сбивается инерция), если только не изменился сам масштаб */
-  pages.forEach(p=>{const sw=p.stage.clientWidth||W,ppb=(newW||!p.ppbSet||!coarse)?clamp(sh*.62,360,540):p.ppb,keep=p===pages[cur]&&state==='reading'&&Math.abs(ppb-p.ppb)<.5;p.ppbSet=true;p.sh=sh;p.liftMax=liftS;p.U=sh/100;p.UW=sw/100;p.mx=Math.max(26,sw*(sw>=900?.11:.08));p.ppb=ppb;p.hooks.forEach(h=>{try{h();}catch(e){oops(e);}});if(p===pages[cur]&&state==='reading'&&!keep)setY(p.t*p.ppb);p.dirty=true;});
+  pages.forEach(p=>{const sw=p.stage.clientWidth||W,ppb=(newW||!p.ppbSet||!coarse)?clamp(sh*.62,360,540):p.ppb,keep=p===pages[cur]&&state==='reading'&&Math.abs(ppb-p.ppb)<.5;p.ppbSet=true;p.sh=sh;p.U=sh/100;p.UW=sw/100;p.mx=Math.max(26,sw*(sw>=900?.11:.08));p.ppb=ppb;p.hooks.forEach(h=>{try{h();}catch(e){oops(e);}});if(p===pages[cur]&&state==='reading'&&!keep)setY(p.t*p.ppb);p.dirty=true;});
   setRunway();
   /* всё рисованное — одной ручкой: толщина линии 2.6px на экране, как бы ни был растянут сам рисунок */
   $$('svg.pen,svg.pk').forEach(s=>{const vb=s.viewBox&&s.viewBox.baseVal,r=s.getBoundingClientRect(),w=s.clientWidth||r.width,h=s.clientHeight||r.height;if(vb&&vb.width&&w){const kx=w/vb.width,ky=h&&vb.height?h/vb.height:kx;const k=Math.min(kx,ky);s.style.setProperty('--k',k.toFixed(3));s.style.strokeWidth=(2.6/k).toFixed(3);}});
