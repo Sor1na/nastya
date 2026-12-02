@@ -70,8 +70,8 @@ button{font:inherit;color:inherit}
 /* ================= конверт ================= */
 .intro{position:fixed;left:0;right:0;top:calc(-1*var(--bleed));bottom:calc(var(--fakebar,0px) - var(--bleed));z-index:5;display:grid;place-items:center;overflow:hidden;background:var(--bg)}
 .intro .au{width:96vmin;height:96vmin;margin:-48vmin 0 0 -48vmin;opacity:1}
-.intro .au.i{transform:translate(-32vw,-27vh)}
-.intro .au.s{transform:translate(32vw,27vh)}
+.intro .au.i{transform:translate(-32vw,-18vh)}
+.intro .au.s{transform:translate(32vw,18vh)}
 .env-area{--ew:min(86vw,560px,104vh);position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(22px,5.5vh,44px);opacity:0;transform:translateY(12px);transition:opacity 1s ease,transform 1.3s cubic-bezier(.2,.8,.2,1)}
 .ready .env-area{opacity:1;transform:none}
 .env-wrap{position:relative;width:var(--ew);height:calc(var(--ew)*.66);perspective:1600px;cursor:pointer;outline:none;transition:scale .4s ease}
@@ -539,7 +539,10 @@ function tween(ms,fn,ease){ease=ease||E.io;return new Promise(res=>{const t0=per
 
 /* ---------- зерно ---------- */
 /* два слоя шума с простыми размерами плитки: повтор рисунка не складывается в заметную решётку */
-try{[211,293].forEach((n,j)=>{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),id=g.createImageData(n,n),d=id.data;for(let i=0;i<d.length;i+=4){const v=Math.random();d[i]=d[i+1]=d[i+2]=v>.5?20:255;d[i+3]=Math.abs(v-.5)*25;}g.putImageData(id,0,0);root.style.setProperty(j?'--noise2':'--noise','url('+c.toDataURL()+')');});}catch(e){}
+const GRAIN=[]; /* по слою: [средняя непрозрачность, средняя непрозрачность×яркость] — чтобы знать средний цвет бумаги под зерном */
+try{[211,293].forEach((n,j)=>{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),id=g.createImageData(n,n),d=id.data;let sa=0,san=0;for(let i=0;i<d.length;i+=4){const v=Math.random();d[i]=d[i+1]=d[i+2]=v>.5?20:255;d[i+3]=Math.abs(v-.5)*25;sa+=d[i+3]/255;san+=d[i+3]/255*d[i];}g.putImageData(id,0,0);root.style.setProperty(j?'--noise2':'--noise','url('+c.toDataURL()+')');GRAIN.push([sa/(n*n),san/(n*n)]);});}catch(e){}
+const mixc=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),grainOn=c=>GRAIN.reduce((x,g)=>x.map(v=>v*(1-g[0])+g[1]),c);
+const PAPER=grainOn([244,244,241]),DESK=grainOn([231,233,230]),DUSK=grainOn([255,138,76]);
 
 /* ---------- разбиение текста ---------- */
 function splitWords(el){const out=[];Array.from(el.childNodes).forEach(n=>{if(n.nodeType===3){const f=document.createDocumentFragment();n.textContent.split(/(\s+)/).forEach(tok=>{if(!tok)return;if(/^\s+$/.test(tok)){f.appendChild(document.createTextNode(' '));return;}const s=document.createElement('span');s.className='w';s.textContent=tok;f.appendChild(s);out.push(s);});el.replaceChild(f,n);}else if(n.nodeType===1&&!n.hasAttribute('data-skip')){n.classList.add('w');out.push(n);}});return out;}
@@ -610,12 +613,12 @@ ru:{title:'Насте ✉️',open:'Открыть конверт',flipA:'Пер
  n1a:'Сколько бы тебе ни было лет',age:'возраст · ',n1b:'и где бы ты ни была,',anywhere:'где угодно',n1c:'ты всегда будешь моей сестрой.',n2:'И замечательным человеком для всех нас.',cYou:'ты',cUs:'люди вокруг тебя',
  t1:'Спасибо, что ты есть!',t2:'И спасибо, что являешься поддержкой.',t3:'Спасибо, что терпишь меня иногда [ахах].',t4:'Спасибо, что завтраки вкусные готовишь.',t5:'И просто спасибо.',n4:'В общем[]',hb1:'С днём',hb2:'рождения!!!',
  sig:'<b>кому</b> · Настя<br><b>когда</b> · 02.12<br><b>от</b> · БРАТ, aka Кент, aka Еля, Елисей, Ёлка'},
-en:{title:'For Nastya ✉️',open:'Open the envelope',flipA:'Turn the page',inbox:'inbox · 1',dShort:'Dec 2',eLbl:'to · Nastya<br>when · Dec 2<br>no. · 22',eHb:'Happy birthday,',eName:'NastyAAAAAAA',seal:'N',tap:'tap the envelope',
+en:{title:'For Nastya ✉️',open:'Open the envelope',flipA:'Turn the page',inbox:'inbox · 1',dShort:'Dec 2',eLbl:'to · Nastya<br>when · Dec 2<br>no. · 22',eHb:'Happy birthday,',eName:'Nastyaaaaaaa',seal:'N',tap:'tap the envelope',
  fLetter:'letter · Dec 2',fSheet:'sheet {0}',scroll:'scroll',flip:'turn the page',back:'back',home:'start over',
  today:'today · Dec 2',l1a:'On this day, December 2nd, the world got',l1b:'one very wonderful person.',l2:"And I'm not talking about[]",brit:'Britney Spears',britCap:'b. Dec 2, 1981',
  who:"No offense to Britney, her music is good, but for me there's someone[]",v1:'prettier,',v2:'more interesting,',v3:'and closer',vM:'matches: 1',
  l4a:'As luck would have it, I get to call this person',l4b:'my sister.',l5:'And I am, [holy pancakes,] insanely happy to call this person that!',l6a:"I'm glad I have a sister like this.",l6b:'If only everyone had one!',
- nameHead:'Nasty',nameCh:'A',meLab:'— this is the letter A, a lil joke',
+ nameHead:'Nasty',nameCh:'a',nameUp:1,meLab:'— this is the letter a, a lil joke',
  m1a:'May you keep making everyone happy with that smile of yours.',m1b:'It really suits you.',m2a:"Don't fret over trifles,",m2b:"they're all [insignificant]",m2c:'and trifles.',
  m3a:'Funny word — trifle.',m3b:'And another funny phrase',nFrom:'Nastya',nNow:'now',eps:'yops tudey',tm:'TM',m3c:'— your invention.',
  m4a:'Just like that…',m4b:"and you're already",lockDate:'Wed, Dec 2',cDays:'days',cTo:'to 23',sep:',',
@@ -760,7 +763,7 @@ function setup1(p){
      считают по-разному, и в Safari хвост не доходил до обведённой буквы */
   $$('.pl',p.el).forEach(el=>T.add(el,[[12.6,{o:.6}],[12.95,{o:0}]]));
   const TE=19.2,sv=q('#snake'),sG=q('#snakeG'),sL=q('#snakeL'),sp=q('#snakePath'),probe=q('#snakeProbe'),yaC=q('#yaCount'),ring=q('#meRing'),meLab=q('#meLab'),S={max:0};
-  const mk=n=>document.createElementNS(SVG,n),HEAD=tr('nameHead'),CH=tr('nameCh'),CNT=CH+' × ';
+  const mk=n=>document.createElementNS(SVG,n),HEAD=tr('nameHead'),CH=tr('nameCh'),CNT=CH+' × ',STAND=!!tr('nameUp');
   p.hooks.push(()=>{
     const w=p.stage.clientWidth,h=p.sh,fs=clamp(Math.min(w*.098,h*.085),22,62);
     const yTop=Math.max(76,h*.13),yBot=h-Math.max(118,h*.16)-(p.liftMax||0);
@@ -785,7 +788,10 @@ function setup1(p){
     const wAt=(s,i)=>Math.round((500+300*Math.cos(i*6.283/26))/10)*10;
     while(sL.firstChild)sL.removeChild(sL.firstChild);
     let s=0,lastPt={x:xL,y:y0};
-    const put=(ch,wg,a)=>{const c=clamp(s+a/2,0,len),pt=sp.getPointAtLength(c),p1=sp.getPointAtLength(Math.max(0,c-1.5)),p2=sp.getPointAtLength(Math.min(len,c+1.5)),t=mk('text');t.setAttribute('text-anchor','middle');t.setAttribute('dy','0.34em');t.setAttribute('transform','translate('+pt.x.toFixed(2)+' '+pt.y.toFixed(2)+') rotate('+(Math.atan2(p2.y-p1.y,p2.x-p1.x)*57.29578).toFixed(2)+')');t.style.fontWeight=wg;t.textContent=ch;sL.appendChild(t);s+=a+ls;lastPt=pt;return t;};
+    /* в русской версии буква поворачивается вместе с линией (на обратных строках «я» идёт вверх ногами — так задумано).
+       В английской (STAND) латинская «a» вверх ногами читается как «e», поэтому буквы остаются стоять: слегка наклоняются
+       на волне, а разворот проходят не кувыркаясь; там, где линия идёт отвесно, им даётся чуть больше места */
+    const put=(ch,wg,a)=>{const c=clamp(s+a/2,0,len),pt=sp.getPointAtLength(c),p1=sp.getPointAtLength(Math.max(0,c-1.5)),p2=sp.getPointAtLength(Math.min(len,c+1.5)),t=mk('text');let ang=Math.atan2(p2.y-p1.y,p2.x-p1.x)*57.29578,extra=0;if(STAND){if(ang>90)ang-=180;else if(ang<-90)ang+=180;extra=a*.26*Math.pow(Math.sin(ang/57.29578),2);ang*=clamp((62-Math.abs(ang))/34,0,1);}t.setAttribute('text-anchor','middle');t.setAttribute('dy','0.34em');t.setAttribute('transform','translate('+pt.x.toFixed(2)+' '+pt.y.toFixed(2)+') rotate('+ang.toFixed(2)+')');t.style.fontWeight=wg;t.textContent=ch;sL.appendChild(t);s+=a+ls+extra;lastPt=pt;return t;};
     for(const ch of HEAD)put(ch,800,advOf(ch,800));
     S.w0=s;S.el=[];S.cum=[];
     for(let i=0;i<900;i++){let wg=wAt(s+fs*.28,i),a=advOf(CH,wg);wg=wAt(s+a*.5,i);a=advOf(CH,wg);if(s+a>len-fs*.2)break;const t=put(CH,wg,a);t.style.display='none';S.el.push(t);S.cum.push(s);}
@@ -910,7 +916,16 @@ function setup3(p){
   /* «В общем.» — точка становится горячей и расцветает в закат */
   const dot=q('#dot34'),bloom=q('#bloom');let D=[0,0],bs0=.07;
   T.add(q('#s34a'),[[8.15,LOW],[8.45,VIS],[9.0,VIS],[9.3,UP]]);
-  p.hooks.push(()=>{const r=at(dot,p.stage),vmax=Math.max(p.stage.clientWidth,p.sh);D=[r.x+r.w/2,r.y+r.h/2];bs0=clamp((r.w*.8)/(vmax*.04),.03,.2);});
+  let vmaxS=800;
+  p.hooks.push(()=>{const r=at(dot,p.stage),vmax=Math.max(p.stage.clientWidth,p.sh);vmaxS=vmax;D=[r.x+r.w/2,r.y+r.h/2];bs0=clamp((r.w*.8)/(vmax*.04),.03,.2);});
+  /* цвет для полос браузера на этом листе: бумага, потом тёплый цвет расцветающего пятна (каким оно доходит до нижней кромки),
+     в финале — оранжевый низ заката. Обе полосы, верхняя и нижняя, красятся одним цветом; оранжевые в финале заказчику нравятся */
+  p.top=t=>{
+    let c=PAPER;const o=E.soft(prog(t,8.5,8.8))*(1-E.soft(prog(t,9.9,10.2)));
+    if(o>0){const R=vmaxS*.5*bs0*Math.pow(2.6/bs0,E.soft(prog(t,8.95,10.0))),u=(p.sh-D[1])/R;
+      if(u<1){const col=u<.08?[255,106,58]:u<.26?mixc([255,106,58],[255,138,76],(u-.08)/.18):u<.5?mixc([255,138,76],[255,184,148],(u-.26)/.24):[255,184,148];c=mixc(c,grainOn(col),(u<.5?1:(1-u)/.5)*o);}}
+    return mixc(c,DUSK,E.soft(prog(t,9.45,10.05)));
+  };
   T.fn(t=>{
     const hot=E.soft(prog(t,8.5,8.8)),k=E.soft(prog(t,8.95,10.0)),s=bs0*Math.pow(2.6/bs0,k),o=hot*(1-E.soft(prog(t,9.9,10.2)));
     bloom.style.opacity=o.toFixed(3);bloom.style.visibility=o<.004?'hidden':'';
@@ -958,9 +973,13 @@ function drawCurl(el,u){
   tracePoly(cx,flapP);cx.strokeStyle='rgba(23,25,28,.2)';cx.lineWidth=1;cx.stroke();
 }
 /* панели браузера сверху и снизу красятся в цвет страницы: бумага на листах, небо и закат в финале */
+/* полосы над и под страницей (под часами и вокруг панели) Safari рисует сам, сплошным цветом, и берёт его с фона страницы —
+   проверено на айфоне заказчика: обе полосы красятся в цвет фона html/body, сквозными их сделать нельзя. Отдаём браузеру
+   цвет бумаги с учётом зерна (в финале — закатный оранжевый) во все места, откуда он может его взять: так шов почти не виден */
 const themeMeta=$('meta[name="theme-color"]');let skinKey='';
-function skin(k){const key=k.toFixed(2);if(key===skinKey)return;skinKey=key;const mix=(a,b)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')',top=mix([244,244,241],[143,163,196]),bot=mix([244,244,241],[255,138,76]);if(themeMeta)themeMeta.setAttribute('content',top);root.style.backgroundColor=bot;document.body.style.backgroundColor=bot;}
-function renderPage(p){p.tl.render(p.t,p);const s=String(Math.round(p.t/p.len*100)).padStart(3,'0')+'%';if(s!==p.lastPct){p.lastPct=s;if(p.pct)p.pct.textContent=s;}if(p===pages[cur]&&state==='reading')skin(p.i===2?E.soft(prog(p.t,9.45,10.05)):0);}
+function skin(rgb){const c='rgb('+rgb.map(v=>Math.round(v)).join(',')+')';if(c===skinKey)return;skinKey=c;if(themeMeta)themeMeta.setAttribute('content',c);root.style.backgroundColor=c;document.body.style.backgroundColor=c;pagesEl.style.backgroundColor=c;}
+skin(DESK);
+function renderPage(p){p.tl.render(p.t,p);const s=String(Math.round(p.t/p.len*100)).padStart(3,'0')+'%';if(s!==p.lastPct){p.lastPct=s;if(p.pct)p.pct.textContent=s;}if(p===pages[cur]&&state==='reading')skin(p.top?p.top(p.t):PAPER);}
 /* прокрутка страницы: одна на всё письмо, длина — по текущему листу */
 const runway=$('#runway'),getY=()=>window.pageYOffset||document.documentElement.scrollTop||0,setY=y=>window.scrollTo(0,Math.max(0,Math.round(y)));
 try{history.scrollRestoration='manual';}catch(e){}
@@ -982,7 +1001,7 @@ async function flipTo(n){
   if(state!=='reading'||n<0||n>=pages.length||n===cur)return;
   const fwd=n>cur;let u0=0;
   if(peel.on){if(fwd){u0=peel.u;peel.on=false;peel.k=0;corner.hidden=true;}else peelOff();}
-  state='flipping';skin(0);
+  state='flipping';skin(PAPER);
   const from=pages[cur],to=pages[n],top=fwd?from:to;
   if(fwd)resetPage(to);
   from.el.style.zIndex=fwd?3:1;to.el.style.zIndex=fwd?1:3;
@@ -1027,8 +1046,8 @@ async function openEnvelope(){
     bIn.style.transform=pocket.style.transform='translateY('+d+'px)';flap.style.transform='translateY('+d+'px) perspective(900px) rotateX(180deg)';
     bIn.style.opacity=pocket.style.opacity=flap.style.opacity=o;
   },E.io);
-  pagesEl.classList.add('show');pages[0].el.classList.add('on');resetPage(pages[0]);skin(0);
-  await tween(600,k=>{pagesEl.style.opacity=k.toFixed(3);},E.soft);
+  pagesEl.classList.add('show');pages[0].el.classList.add('on');resetPage(pages[0]);
+  await tween(600,k=>{pagesEl.style.opacity=k.toFixed(3);skin(mixc(DESK,PAPER,k));},E.soft);
   intro.style.display='none';state='reading';setRunway();setY(0);enterPage(pages[0]);
 }
 envWrap.addEventListener('click',openEnvelope);
